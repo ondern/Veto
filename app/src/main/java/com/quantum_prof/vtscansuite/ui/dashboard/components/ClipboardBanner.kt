@@ -1,6 +1,8 @@
 // ui/dashboard/components/ClipboardBanner.kt
 package com.quantum_prof.vtscansuite.ui.dashboard.components
 
+import androidx.compose.ui.res.stringResource
+import com.quantum_prof.vtscansuite.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -54,7 +56,7 @@ fun ClipboardBanner(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "URL found in clipboard",
+                        stringResource(R.string.clip_found),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                         fontWeight = FontWeight.Bold
@@ -83,7 +85,7 @@ fun ClipboardBanner(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Scan")
+                    Text(stringResource(R.string.common_scan))
                 }
             }
         }

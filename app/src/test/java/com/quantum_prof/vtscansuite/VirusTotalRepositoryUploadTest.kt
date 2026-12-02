@@ -160,8 +160,11 @@ class VirusTotalRepositoryUploadTest {
         val reservations: MutableList<Int> = java.util.Collections.synchronizedList(mutableListOf())
 
         override suspend fun tryReserve(requests: Int): RequestBudget.Reservation? {
+            // Erst reservieren, dann zählen: wer auf "alle 40 versucht" wartet, sieht sonst
+            // Versuche, deren Reservierung noch gar nicht gelaufen ist.
+            val reservation = inner.tryReserve(requests)
             reservations += requests
-            return inner.tryReserve(requests)
+            return reservation
         }
     }
 

@@ -50,6 +50,12 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        // Listet die übersetzten Sprachen (values-*) im Manifest, damit Android 13+ in den
+        // Systemeinstellungen eine eigene App-Sprache anbietet. Basis: res/resources.properties.
+        generateLocaleConfig = true
+    }
+
     lint {
         // Existing lint findings are recorded in the baseline so CI only fails on new issues.
         baseline = file("lint-baseline.xml")
@@ -80,7 +86,6 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     implementation(libs.retrofit)
-    implementation(libs.retrofit.gson)
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
@@ -89,6 +94,10 @@ dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2025.09.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
+    // Compose-UI-Tests auf dem Emulator (Version aus der Compose-BOM). Nur für Tests und
+    // Debug-Builds; die Release-APK enthält davon nichts.
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 
     // Core Compose libraries
     implementation("androidx.compose.ui:ui")

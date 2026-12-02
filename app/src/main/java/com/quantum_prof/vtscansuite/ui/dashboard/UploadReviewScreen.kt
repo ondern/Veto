@@ -1,6 +1,9 @@
 // ui/dashboard/UploadReviewScreen.kt
 package com.quantum_prof.vtscansuite.ui.dashboard
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.quantum_prof.vtscansuite.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.quantum_prof.vtscansuite.scan.ErrorText
 import com.quantum_prof.vtscansuite.scan.SkipReason
 import com.quantum_prof.vtscansuite.scan.UploadCandidate
 import com.quantum_prof.vtscansuite.scan.UploadConsent
@@ -35,6 +39,8 @@ import com.quantum_prof.vtscansuite.scan.UploadItem
 import com.quantum_prof.vtscansuite.scan.UploadItemStatus
 import com.quantum_prof.vtscansuite.scan.UploadQueueState
 import com.quantum_prof.vtscansuite.scan.UploadText
+import com.quantum_prof.vtscansuite.scan.asTextSource
+import androidx.compose.ui.platform.LocalContext
 import com.quantum_prof.vtscansuite.ui.util.formatFileSize
 
 /**
@@ -57,9 +63,9 @@ fun UploadReviewScreen(
     when (state) {
         is UploadQueueState.Running -> UploadProgressContent(
             items = state.items,
-            summary = UploadText.progress(state),
+            summary = UploadText.progress(LocalContext.current.asTextSource(), state),
             fraction = state.fraction,
-            headline = "Uploading",
+            headline = stringResource(R.string.upload_headline_running),
             canResume = false,
             retryHint = null,
             onCancel = onCancel,
@@ -69,11 +75,11 @@ fun UploadReviewScreen(
 
         is UploadQueueState.Finished -> UploadProgressContent(
             items = state.items,
-            summary = UploadText.summary(state),
+            summary = UploadText.summary(LocalContext.current.asTextSource(), state),
             fraction = state.fraction,
-            headline = UploadText.title(state.reason),
+            headline = UploadText.title(LocalContext.current.asTextSource(), state.reason),
             canResume = state.canResume,
-            retryHint = state.retryAfterSeconds?.let { "VirusTotal asked to wait about $it seconds." },
+            retryHint = state.retryAfterSeconds?.let { pluralStringResource(R.plurals.upload_retry_hint, it.toInt(), it) },
             onCancel = onCancel,
             onResume = onResume,
             onDone = onAcknowledge,
@@ -101,15 +107,13 @@ private fun ReviewContent(
     Column(modifier = Modifier.fillMaxSize()) {
         Card(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Uploading shares the app file", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.upload_warning_title), fontWeight = FontWeight.Bold)
                 Text(
-                    "The APK is sent to VirusTotal and shared with its security partners. " +
-                        "It can contain private, proprietary or otherwise sensitive parts of the app. " +
-                        "These apps are unknown to VirusTotal, so the file would be new to them.",
+                    stringResource(R.string.upload_warning_body),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    "Files are only submitted. A verdict comes later, when you run the app check again.",
+                    stringResource(R.string.upload_submit_only),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -123,7 +127,7 @@ private fun ReviewContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "${effective.size} of ${candidates.size} selected (max ${UploadConsent.MAX_ITEMS})",
+                stringResource(R.string.upload_selected_count, effective.size, candidates.size, UploadConsent.MAX_ITEMS),
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.weight(1f)
             )
@@ -132,16 +136,15 @@ private fun ReviewContent(
                 onClick = {
                     selected = candidates.take(UploadConsent.MAX_ITEMS).map { it.packageName }.toSet()
                 }
-            ) { Text("Select all") }
+            ) { Text(stringResource(R.string.upload_select_all)) }
             TextButton(enabled = effective.isNotEmpty(), onClick = { selected = emptySet() }) {
-                Text("Clear")
+                Text(stringResource(R.string.common_clear))
             }
         }
 
         if (candidates.isEmpty()) {
             Text(
-                "No app is offered for upload. Only apps that VirusTotal confirmed as unknown " +
-                    "for the installed version are listed.",
+                stringResource(R.string.upload_none_offered),
                 modifier = Modifier.padding(24.dp),
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -171,7 +174,7 @@ private fun ReviewContent(
                     Column(modifier = Modifier.padding(start = 8.dp)) {
                         Text(candidate.name, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "${candidate.versionName ?: "version ${candidate.versionCode}"} · " +
+                            (candidate.versionName ?: stringResource(R.string.upload_version_code, candidate.versionCode)) + " · " +
                                 formatFileSize(candidate.apkSize),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -189,8 +192,8 @@ private fun ReviewContent(
                 .padding(24.dp)
         ) {
             Text(
-                if (hashCheckRunning) "Wait for the app check to finish"
-                else "Review ${effective.size} selected…"
+                if (hashCheckRunning) stringResource(R.string.upload_wait_for_check)
+                else stringResource(R.string.upload_review_selected, effective.size)
             )
         }
     }
@@ -199,13 +202,10 @@ private fun ReviewContent(
         val chosen = candidates.filter { it.packageName in effective }
         AlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text("Upload ${chosen.size} apps to VirusTotal?") },
+            title = { Text(pluralStringResource(R.plurals.upload_confirm_title, chosen.size, chosen.size)) },
             text = {
                 Text(
-                    "Total ${formatFileSize(chosen.sumOf { it.apkSize })}. These files are shared with " +
-                        "VirusTotal and its security partners and may expose private or proprietary " +
-                        "contents. Only the ${chosen.size} apps you selected are uploaded, each one " +
-                        "after a fresh check that it is unchanged. You can stop at any time."
+                    pluralStringResource(R.plurals.upload_confirm_body, chosen.size, formatFileSize(chosen.sumOf { it.apkSize }), chosen.size)
                 )
             },
             confirmButton = {
@@ -213,9 +213,9 @@ private fun ReviewContent(
                     confirming = false
                     onStart(chosen.map { it.packageName }.toSet())
                     selected = emptySet()
-                }) { Text("Upload") }
+                }) { Text(stringResource(R.string.upload_action_upload)) }
             },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.common_cancel)) } }
         )
     }
 }
@@ -259,28 +259,29 @@ private fun UploadProgressContent(
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!finished) {
-                OutlinedButton(onClick = onCancel) { Text("Stop") }
+                OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.common_stop)) }
             } else {
-                if (canResume) Button(onClick = onResume) { Text("Continue") }
-                OutlinedButton(onClick = onDone) { Text("Done") }
+                if (canResume) Button(onClick = onResume) { Text(stringResource(R.string.common_continue)) }
+                OutlinedButton(onClick = onDone) { Text(stringResource(R.string.common_done)) }
             }
         }
     }
 }
 
+@Composable
 private fun statusText(item: UploadItem): String = when (item.status) {
-    UploadItemStatus.PENDING -> "Waiting"
-    UploadItemStatus.UPLOADING -> "Uploading…"
-    UploadItemStatus.SUBMITTED -> "Submitted. No verdict yet."
-    UploadItemStatus.FAILED -> item.detail ?: "Failed. Nothing was uploaded."
-    UploadItemStatus.UNCERTAIN -> item.detail ?: "Unclear whether the file arrived."
-    UploadItemStatus.CANCELLED -> "Stopped. Not submitted."
+    UploadItemStatus.PENDING -> stringResource(R.string.upload_status_waiting)
+    UploadItemStatus.UPLOADING -> stringResource(R.string.upload_status_uploading)
+    UploadItemStatus.SUBMITTED -> stringResource(R.string.upload_status_submitted)
+    UploadItemStatus.FAILED -> item.detail?.let { ErrorText.localize(LocalContext.current.asTextSource(), it) } ?: stringResource(R.string.upload_status_failed)
+    UploadItemStatus.UNCERTAIN -> item.detail?.let { ErrorText.localize(LocalContext.current.asTextSource(), it) } ?: stringResource(R.string.upload_status_uncertain)
+    UploadItemStatus.CANCELLED -> stringResource(R.string.upload_status_cancelled)
     UploadItemStatus.SKIPPED -> when (item.skipReason) {
-        SkipReason.APP_GONE -> "Skipped: the app is no longer installed."
-        SkipReason.NOT_ELIGIBLE -> "Skipped: no longer eligible for upload."
-        SkipReason.CHANGED -> "Skipped: the app was updated."
-        SkipReason.UNREADABLE -> "Skipped: the file cannot be read."
-        SkipReason.HASH_CHANGED -> "Skipped: the file changed after you selected it."
-        null -> "Skipped."
+        SkipReason.APP_GONE -> stringResource(R.string.upload_skip_gone)
+        SkipReason.NOT_ELIGIBLE -> stringResource(R.string.upload_skip_not_eligible)
+        SkipReason.CHANGED -> stringResource(R.string.upload_skip_changed)
+        SkipReason.UNREADABLE -> stringResource(R.string.upload_skip_unreadable)
+        SkipReason.HASH_CHANGED -> stringResource(R.string.upload_skip_hash_changed)
+        null -> stringResource(R.string.upload_skip_generic)
     }
 }

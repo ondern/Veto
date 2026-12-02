@@ -1,6 +1,8 @@
 // scan/BulkRunTally.kt
 package com.quantum_prof.vtscansuite.scan
 
+import com.quantum_prof.vtscansuite.R
+
 /** Ergebnis einer einzelnen Hash-Prüfung. */
 /** [BUDGET_EXHAUSTED]: das lokale Tageskontingent war aufgebraucht, die Anfrage ging nicht raus. */
 internal enum class CheckOutcome { KNOWN, FLAGGED, UNKNOWN, RATE_LIMITED, BUDGET_EXHAUSTED, FAILED }
@@ -60,28 +62,33 @@ internal class BulkRunTally(val total: Int, val queued: Int) {
 internal object BulkCheckText {
 
     /** "Checking 3 of 100", dazu bei weiteren Läufen, wie viele danach noch warten. */
-    fun progress(state: BulkCheckState.Running): String = buildString {
-        append("Checking ${state.position} of ${state.total}")
-        if (state.queued > 0) append(" (${state.queued} more after this run)")
+    fun progress(text: TextSource, state: BulkCheckState.Running): String = buildString {
+        append(text.get(R.string.bulk_progress, state.position, state.total))
+        if (state.queued > 0) {
+            append(" ")
+            append(text.get(R.string.bulk_progress_queued, state.queued))
+        }
     }
 
-    fun title(reason: StopReason): String = when (reason) {
-        StopReason.COMPLETED -> "App check complete"
-        StopReason.RUN_LIMIT -> "App check paused"
-        StopReason.DAILY_LIMIT -> "Daily request limit reached"
-        StopReason.RATE_LIMITED -> "VirusTotal asked us to slow down"
-        StopReason.NO_API_KEY -> "No API key saved"
-        StopReason.CANCELLED -> "App check stopped"
-        StopReason.ERROR -> "App check stopped unexpectedly"
-        StopReason.BUSY -> "Another VirusTotal operation is running"
-    }
+    fun title(text: TextSource, reason: StopReason): String = text.get(
+        when (reason) {
+            StopReason.COMPLETED -> R.string.bulk_title_completed
+            StopReason.RUN_LIMIT -> R.string.bulk_title_run_limit
+            StopReason.DAILY_LIMIT -> R.string.bulk_daily_limit
+            StopReason.RATE_LIMITED -> R.string.bulk_rate_limited
+            StopReason.NO_API_KEY -> R.string.bulk_no_key
+            StopReason.CANCELLED -> R.string.bulk_title_cancelled
+            StopReason.ERROR -> R.string.bulk_title_error
+            StopReason.BUSY -> R.string.bulk_title_busy
+        }
+    )
 
-    fun summary(state: BulkCheckState.Finished): String = buildString {
-        append("${state.checked} checked")
-        if (state.unknown > 0) append(", ${state.unknown} unknown to VirusTotal")
-        if (state.flagged > 0) append(", ${state.flagged} with detections")
-        if (state.failed > 0) append(", ${state.failed} could not be read")
-        if (state.remainingApps > 0) append(". ${state.remainingApps} left")
+    fun summary(text: TextSource, state: BulkCheckState.Finished): String = buildString {
+        append(text.get(R.string.bulk_sum_checked, state.checked))
+        if (state.unknown > 0) append(text.get(R.string.bulk_sum_unknown, state.unknown))
+        if (state.flagged > 0) append(text.get(R.string.bulk_sum_flagged, state.flagged))
+        if (state.failed > 0) append(text.plural(R.plurals.bulk_sum_failed, state.failed, state.failed))
+        if (state.remainingApps > 0) append(text.get(R.string.bulk_sum_left, state.remainingApps))
         append(".")
     }
 }

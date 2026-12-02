@@ -293,7 +293,6 @@ class DashboardViewModel @Inject constructor(
     private fun ScanState.toDashboardState(): DashboardState = when (this) {
         ScanState.Idle -> DashboardState.Idle
         is ScanState.Running -> DashboardState.Loading(
-            message = phaseMessage(phase),
             progress = progress,
             phase = phase,
             startedAt = startedAt
@@ -307,11 +306,4 @@ class DashboardViewModel @Inject constructor(
         )
     }
 
-    private fun phaseMessage(phase: ScanPhase): String = when (phase) {
-        ScanPhase.CHECKING -> "Checking the VirusTotal database…"
-        ScanPhase.UPLOADING -> "Uploading file to VirusTotal…"
-        ScanPhase.SUBMITTING -> "Submitting URL for analysis…"
-        ScanPhase.ANALYZING -> "Analyzing with 70+ security engines…"
-        ScanPhase.FETCHING -> "Fetching the full report…"
-    }
 }

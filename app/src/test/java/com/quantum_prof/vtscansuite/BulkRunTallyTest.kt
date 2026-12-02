@@ -11,6 +11,8 @@ import org.junit.Test
 
 class BulkRunTallyTest {
 
+    private val en = ResourceText.source()
+
     @Test
     fun `nothing done at the start`() {
         val running = BulkRunTally(total = 4, queued = 0).running("A")
@@ -89,17 +91,17 @@ class BulkRunTallyTest {
 
     @Test
     fun `progress text names the position and the queued apps`() {
-        val text = BulkCheckText.progress(BulkCheckState.Running(2, 100, "x", queued = 40))
+        val text = BulkCheckText.progress(en, BulkCheckState.Running(2, 100, "x", queued = 40))
         assertEquals("Checking 3 of 100 (40 more after this run)", text)
         assertEquals(
             "Checking 1 of 3",
-            BulkCheckText.progress(BulkCheckState.Running(0, 3, "x"))
+            BulkCheckText.progress(en, BulkCheckState.Running(0, 3, "x"))
         )
     }
 
     @Test
     fun `summary lists only non-zero parts`() {
-        val summary = BulkCheckText.summary(
+        val summary = BulkCheckText.summary(en,
             BulkCheckState.Finished(
                 checked = 5, unknown = 0, flagged = 1, failed = 0,
                 remainingApps = 0, reason = StopReason.COMPLETED

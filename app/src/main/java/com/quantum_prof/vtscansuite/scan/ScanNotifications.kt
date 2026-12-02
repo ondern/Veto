@@ -26,21 +26,22 @@ object ScanNotifications {
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_PROGRESS, "Scan progress", NotificationManager.IMPORTANCE_LOW)
-                .apply { description = "Shows an active VirusTotal scan." }
+            NotificationChannel(CHANNEL_PROGRESS, context.getString(R.string.notif_channel_progress), NotificationManager.IMPORTANCE_LOW)
+                .apply { description = context.getString(R.string.notif_channel_progress_desc) }
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_RESULT, "Scan results", NotificationManager.IMPORTANCE_HIGH)
-                .apply { description = "Notifies you when a scan is finished." }
+            NotificationChannel(CHANNEL_RESULT, context.getString(R.string.notif_channel_result), NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = context.getString(R.string.notif_channel_result_desc) }
         )
     }
 
     fun buildOngoing(context: Context, phase: ScanPhase?, progress: Float?, label: String): Notification {
         val builder = NotificationCompat.Builder(context, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_scan_notification)
-            .setContentTitle(phaseTitle(phase))
-            .setContentText(if (label.isBlank()) "VirusTotal scan in progress" else label)
+            .setContentTitle(phaseTitle(context, phase))
+            .setContentText(if (label.isBlank()) context.getString(R.string.notif_scan_in_progress) else label)
             .setOngoing(true)
+            .setLocalOnly(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openAppIntent(context, requestCode = 0))
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
@@ -60,12 +61,13 @@ object ScanNotifications {
     fun buildAwaitingConsent(context: Context, label: String): Notification =
         NotificationCompat.Builder(context, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_scan_notification)
-            .setContentTitle("Waiting for your confirmation")
+            .setContentTitle(context.getString(R.string.notif_waiting_confirm))
             .setContentText(
-                if (label.isBlank()) "Open Veto to continue the scan"
-                else "$label is unknown to VirusTotal. Open Veto to decide."
+                if (label.isBlank()) context.getString(R.string.notif_open_to_continue)
+                else context.getString(R.string.notif_unknown_decide, label)
             )
             .setOngoing(true)
+            .setLocalOnly(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openAppIntent(context, requestCode = 0))
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
@@ -85,21 +87,22 @@ object ScanNotifications {
     ): Notification {
         val builder = NotificationCompat.Builder(context, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_scan_notification)
-            .setContentTitle("Checking app hashes")
+            .setContentTitle(context.getString(R.string.notif_checking_hashes))
             .setOngoing(true)
+            .setLocalOnly(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openAppIntent(context, requestCode = 2, openAppList = true))
-            .addAction(0, "Stop", stopIntent)
+            .addAction(0, context.getString(R.string.common_stop), stopIntent)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         if (state == null || state.total <= 0) {
             return builder
-                .setContentText("Starting…")
+                .setContentText(context.getString(R.string.notif_starting))
                 .setProgress(0, 0, true)
-                .setPublicVersion(publicAppCheck(context, "Starting…", null, stopIntent))
+                .setPublicVersion(publicAppCheck(context, context.getString(R.string.notif_starting), null, stopIntent))
                 .build()
         }
-        val counts = BulkCheckText.progress(state)
+        val counts = BulkCheckText.progress(context.asTextSource(), state)
         return builder
             .setContentText("$counts · ${state.currentApp}")
             .setProgress(state.total, state.done.coerceIn(0, state.total), false)
@@ -115,11 +118,12 @@ object ScanNotifications {
     ): Notification {
         val builder = NotificationCompat.Builder(context, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_scan_notification)
-            .setContentTitle("Checking app hashes")
+            .setContentTitle(context.getString(R.string.notif_checking_hashes))
             .setContentText(text)
             .setOngoing(true)
+            .setLocalOnly(true)
             .setOnlyAlertOnce(true)
-            .addAction(0, "Stop", stopIntent)
+            .addAction(0, context.getString(R.string.common_stop), stopIntent)
         if (state != null && state.total > 0) {
             builder.setProgress(state.total, state.done.coerceIn(0, state.total), false)
         } else {
@@ -133,10 +137,10 @@ object ScanNotifications {
      * er nicht mit der Meldung eines Einzelscans kollidiert.
      */
     fun showBulkResult(context: Context, state: BulkCheckState.Finished) {
-        val text = BulkCheckText.summary(state)
+        val text = BulkCheckText.summary(context.asTextSource(), state)
         val notif = NotificationCompat.Builder(context, CHANNEL_RESULT)
             .setSmallIcon(R.drawable.ic_scan_notification)
-            .setContentTitle(BulkCheckText.title(state.reason))
+            .setContentTitle(BulkCheckText.title(context.asTextSource(), state.reason))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
@@ -160,28 +164,29 @@ object ScanNotifications {
     ): Notification {
         val builder = NotificationCompat.Builder(context, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_scan_notification)
-            .setContentTitle("Uploading apps to VirusTotal")
+            .setContentTitle(context.getString(R.string.notif_uploading_apps))
             .setOngoing(true)
+            .setLocalOnly(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openAppIntent(context, requestCode = 4, openAppList = true))
-            .addAction(0, "Stop", stopIntent)
+            .addAction(0, context.getString(R.string.common_stop), stopIntent)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         if (state == null || state.total <= 0) {
-            return builder.setContentText("Starting…").setProgress(0, 0, true).build()
+            return builder.setContentText(context.getString(R.string.notif_starting)).setProgress(0, 0, true).build()
         }
         return builder
-            .setContentText(UploadText.progress(state))
+            .setContentText(UploadText.progress(context.asTextSource(), state))
             .setProgress(state.total, state.resolved.coerceIn(0, state.total), false)
             .build()
     }
 
     /** Abschluss des Upload-Stapels. Sagt auch, dass noch kein Urteil vorliegt. */
     fun showUploadResult(context: Context, state: UploadQueueState.Finished) {
-        val text = UploadText.summary(state)
+        val text = UploadText.summary(context.asTextSource(), state)
         val notif = NotificationCompat.Builder(context, CHANNEL_RESULT)
             .setSmallIcon(R.drawable.ic_scan_notification)
-            .setContentTitle(UploadText.title(state.reason))
+            .setContentTitle(UploadText.title(context.asTextSource(), state.reason))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
@@ -216,12 +221,12 @@ object ScanNotifications {
         }
     }
 
-    private fun phaseTitle(phase: ScanPhase?): String = when (phase) {
-        ScanPhase.UPLOADING -> "Uploading file…"
-        ScanPhase.SUBMITTING -> "Submitting URL…"
-        ScanPhase.ANALYZING -> "Analyzing with 70+ engines…"
-        ScanPhase.FETCHING -> "Fetching report…"
-        else -> "Scanning…"
+    private fun phaseTitle(context: Context, phase: ScanPhase?): String = when (phase) {
+        ScanPhase.UPLOADING -> context.getString(R.string.notif_phase_uploading)
+        ScanPhase.SUBMITTING -> context.getString(R.string.notif_phase_submitting)
+        ScanPhase.ANALYZING -> context.getString(R.string.notif_phase_analyzing)
+        ScanPhase.FETCHING -> context.getString(R.string.notif_phase_fetching)
+        else -> context.getString(R.string.notif_phase_scanning)
     }
 
     private fun openAppIntent(

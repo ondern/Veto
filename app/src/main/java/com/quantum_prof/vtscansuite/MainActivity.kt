@@ -5,6 +5,7 @@ import android.Manifest
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.Patterns
@@ -14,7 +15,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
+import com.quantum_prof.vtscansuite.scan.ReanalysisManager
+import com.quantum_prof.vtscansuite.scan.ReanalysisState
 import com.quantum_prof.vtscansuite.scan.ScanNotifications
+import com.quantum_prof.vtscansuite.ui.results.ReanalysisUi
+import javax.inject.Inject
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
+import com.quantum_prof.vtscansuite.ui.adaptive.AdaptiveContentFrame
 import com.quantum_prof.vtscansuite.ui.dashboard.DashboardScreen
 import com.quantum_prof.vtscansuite.ui.dashboard.DashboardSubScreen
 import com.quantum_prof.vtscansuite.ui.dashboard.DashboardState
@@ -37,6 +43,7 @@ import com.quantum_prof.vtscansuite.ui.dashboard.DashboardViewModel
 import com.quantum_prof.vtscansuite.ui.dashboard.rememberDashboardViewState
 import com.quantum_prof.vtscansuite.ui.intro.IntroScreen
 import com.quantum_prof.vtscansuite.ui.results.ResultsScreen
+import com.quantum_prof.vtscansuite.ui.WatchNoticeScreen
 import com.quantum_prof.vtscansuite.ui.theme.VTExpressTheme
 import com.quantum_prof.vtscansuite.ui.theme.fadeThrough
 import com.quantum_prof.vtscansuite.ui.util.triggerScanComplete
@@ -47,6 +54,9 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: DashboardViewModel by viewModels()
 
+    /** Erneute Analyse bei VirusTotal; app-weit, damit sie das Schließen des Berichts übersteht. */
+    @Inject lateinit var reanalysis: ReanalysisManager
+
     /** Hochzählen heißt: zur Liste der installierten Apps wechseln. */
     private var openAppListRequest by mutableIntStateOf(0)
 
@@ -56,6 +66,23 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Auf einer Uhr (Telefon-APK per adb installiert) nur ein ehrlicher Hinweis statt
+        // einer abgeschnittenen Telefonoberfläche; Ergebnisse kommen als gespiegelte Benachrichtigungen.
+        val isWatch = (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
+            Configuration.UI_MODE_TYPE_WATCH
+        if (isWatch) {
+            setContent {
+                VTExpressTheme {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) { WatchNoticeScreen() }
+                }
+            }
+            return
+        }
+
         handleIntent(intent)
         // Nur beim ersten Start: nach einer Drehung steht dieselbe Absicht noch im Intent,
         // und die Liste soll nicht jedes Mal erneut aufspringen.
@@ -107,6 +134,12 @@ class MainActivity : ComponentActivity() {
                     }
                     var activeReport by remember { mutableStateOf<FileReportResponse?>(null) }
                     var activeLabel by remember { mutableStateOf("") }
+                    val reanalysisState by reanalysis.state.collectAsState()
+                    // Ist die erneute Analyse des offenen Berichts fertig, zeigt er das neue Ergebnis.
+                    LaunchedEffect(reanalysisState) {
+                        val done = reanalysisState as? ReanalysisState.Completed ?: return@LaunchedEffect
+                        if (activeReport?.data?.id == done.itemId) activeReport = done.report
+                    }
 
                     val report = activeReport
                     val topScreen: TopScreen = when {
@@ -127,16 +160,29 @@ class MainActivity : ComponentActivity() {
                                 onSaveApiKey = { viewModel.saveApiKey(it) },
                                 onContinue = { showIntro = false }
                             )
-                            is TopScreen.Results -> ResultsScreen(
-                                report = screen.report,
-                                isSaved = savedScans.any { it.id == screen.report.data.id },
-                                onToggleSave = { viewModel.toggleSave(screen.report, screen.label) },
-                                onBackClick = {
-                                    activeReport = null
-                                    viewModel.resetState() // Setzt Dashboard zurück auf Idle
-                                },
-                                showHelp = showHelp
-                            )
+                            is TopScreen.Results -> AdaptiveContentFrame {
+                                ResultsScreen(
+                                    report = screen.report,
+                                    isSaved = savedScans.any { it.id == screen.report.data.id },
+                                    onToggleSave = { viewModel.toggleSave(screen.report, screen.label) },
+                                    onBackClick = {
+                                        activeReport = null
+                                        viewModel.resetState() // Setzt Dashboard zurück auf Idle
+                                    },
+                                    showHelp = showHelp,
+                                    reanalysis = ReanalysisUi(
+                                        state = reanalysisState,
+                                        onRequest = {
+                                            reanalysis.start(
+                                                itemId = screen.report.data.id,
+                                                isUrl = screen.report.data.type == "url",
+                                                label = screen.label
+                                            )
+                                        },
+                                        onDismiss = { reanalysis.dismiss(screen.report.data.id) }
+                                    )
+                                )
+                            }
                             TopScreen.Dashboard -> DashboardScreen(
                                 state = uiState,
                                 appList = appList,

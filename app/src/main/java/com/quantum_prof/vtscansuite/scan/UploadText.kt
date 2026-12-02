@@ -1,38 +1,43 @@
 // scan/UploadText.kt
 package com.quantum_prof.vtscansuite.scan
 
+import com.quantum_prof.vtscansuite.R
+
 /** Die Texte für Benachrichtigung und Abschluss des Upload-Stapels, ohne Android. */
 internal object UploadText {
 
     /** Während des Laufs. Keine App-Namen: die Meldung kann auf dem Sperrbildschirm stehen. */
-    fun progress(state: UploadSnapshot): String =
-        "Submitting ${(state.resolved + 1).coerceAtMost(state.total)} of ${state.total}"
+    fun progress(text: TextSource, state: UploadSnapshot): String =
+        text.get(R.string.upload_notif_progress, (state.resolved + 1).coerceAtMost(state.total), state.total)
 
-    fun title(reason: UploadStopReason): String = when (reason) {
-        UploadStopReason.COMPLETED -> "Upload finished"
-        UploadStopReason.DAILY_LIMIT -> "Upload paused: daily request limit"
-        UploadStopReason.RATE_LIMITED -> "Upload paused: VirusTotal asked us to slow down"
-        UploadStopReason.AUTH_FAILED -> "Upload stopped: API key rejected"
-        UploadStopReason.NO_API_KEY -> "No API key saved"
-        UploadStopReason.CANCELLED -> "Upload stopped"
-        UploadStopReason.ERROR -> "Upload stopped unexpectedly"
-        UploadStopReason.BUSY -> "Waiting: another VirusTotal operation is running"
-    }
+    fun title(text: TextSource, reason: UploadStopReason): String = text.get(
+        when (reason) {
+            UploadStopReason.COMPLETED -> R.string.upload_title_completed
+            UploadStopReason.DAILY_LIMIT -> R.string.upload_title_daily_limit
+            UploadStopReason.RATE_LIMITED -> R.string.upload_title_rate_limited
+            UploadStopReason.AUTH_FAILED -> R.string.upload_title_auth_failed
+            UploadStopReason.NO_API_KEY -> R.string.bulk_no_key
+            UploadStopReason.CANCELLED -> R.string.upload_title_cancelled
+            UploadStopReason.ERROR -> R.string.upload_title_error
+            UploadStopReason.BUSY -> R.string.upload_title_busy
+        }
+    )
 
     /**
      * Sagt, was geschehen ist, und ausdrücklich, was noch nicht: "abgeschickt" ist weder eine
      * fertige Analyse noch ein Urteil.
      */
-    fun summary(state: UploadSnapshot): String = buildString {
-        append("${state.submitted} submitted to VirusTotal")
-        if (state.uncertain > 0) append(", ${state.uncertain} unclear whether they arrived")
-        if (state.failed > 0) append(", ${state.failed} failed")
-        if (state.skipped > 0) append(", ${state.skipped} skipped")
-        if (state.cancelled > 0) append(", ${state.cancelled} cancelled")
-        if (state.pending > 0) append(", ${state.pending} not uploaded")
+    fun summary(text: TextSource, state: UploadSnapshot): String = buildString {
+        append(text.get(R.string.upload_sum_submitted, state.submitted))
+        if (state.uncertain > 0) append(text.plural(R.plurals.upload_sum_uncertain, state.uncertain, state.uncertain))
+        if (state.failed > 0) append(text.get(R.string.upload_sum_failed, state.failed))
+        if (state.skipped > 0) append(text.get(R.string.upload_sum_skipped, state.skipped))
+        if (state.cancelled > 0) append(text.get(R.string.upload_sum_cancelled, state.cancelled))
+        if (state.pending > 0) append(text.get(R.string.upload_sum_pending, state.pending))
         append(".")
         if (state.submitted > 0 || state.uncertain > 0) {
-            append(" No verdict yet: run the app check again later to fetch the results.")
+            append(" ")
+            append(text.get(R.string.upload_sum_no_verdict))
         }
     }
 }

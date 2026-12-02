@@ -19,6 +19,8 @@ import java.util.concurrent.atomic.AtomicInteger
 
 class UploadTextAndGateTest {
 
+    private val en = ResourceText.source()
+
     private fun item(status: UploadItemStatus) =
         UploadItem(ConsentedItem("p", "p", "1", 1, 10, "h"), status)
 
@@ -37,14 +39,14 @@ class UploadTextAndGateTest {
             )
         }
         for (state in states) {
-            val text = (UploadText.title(state.reason) + " " + UploadText.summary(state)).lowercase()
+            val text = (UploadText.title(en, state.reason) + " " + UploadText.summary(en, state)).lowercase()
             for (word in banned) assertFalse("'$word' in: $text", text.contains(word))
         }
     }
 
     @Test
     fun `a submitted file is described as submitted with no verdict yet`() {
-        val summary = UploadText.summary(
+        val summary = UploadText.summary(en,
             UploadQueueState.Finished(listOf(item(UploadItemStatus.SUBMITTED)), UploadStopReason.COMPLETED)
         )
         assertTrue(summary.startsWith("1 submitted to VirusTotal"))
@@ -53,7 +55,7 @@ class UploadTextAndGateTest {
 
     @Test
     fun `nothing submitted means no promise of a later result`() {
-        val summary = UploadText.summary(
+        val summary = UploadText.summary(en,
             UploadQueueState.Finished(listOf(item(UploadItemStatus.CANCELLED)), UploadStopReason.CANCELLED)
         )
         assertFalse(summary.contains("No verdict yet"))
@@ -64,15 +66,15 @@ class UploadTextAndGateTest {
         val running = UploadQueueState.Running(
             listOf(item(UploadItemStatus.SUBMITTED), item(UploadItemStatus.UPLOADING), item(UploadItemStatus.PENDING))
         )
-        assertEquals("Submitting 2 of 3", UploadText.progress(running))
+        assertEquals("Submitting 2 of 3", UploadText.progress(en, running))
         val done = UploadQueueState.Running(listOf(item(UploadItemStatus.SUBMITTED)))
-        assertEquals("Submitting 1 of 1", UploadText.progress(done))
+        assertEquals("Submitting 1 of 1", UploadText.progress(en, done))
     }
 
     @Test
     fun `the unexpected error reason has its own title in both flows`() {
-        assertEquals("Upload stopped unexpectedly", UploadText.title(UploadStopReason.ERROR))
-        assertEquals("App check stopped unexpectedly", BulkCheckText.title(StopReason.ERROR))
+        assertEquals("Upload stopped unexpectedly", UploadText.title(en, UploadStopReason.ERROR))
+        assertEquals("App check stopped unexpectedly", BulkCheckText.title(en, StopReason.ERROR))
     }
 
     @Test
