@@ -104,8 +104,8 @@ second machine.
 | Check | Source | Result |
 |---|---|---|
 | Published release | Tag `3.0.1`, built in A and in B | Both unsigned APKs have SHA-256 `e47eb82e…f669` and `apksigcopier compare` against the published `veto_all-platforms.apk` (SHA-256 `d0644efb…dfff`) reports a match. |
-| Same machine, twice | This change, built twice in A, the second time after `./gradlew clean` | Byte-identical, SHA-256 `149b35c2…7ce0` |
-| Second environment | This change, fresh clone built in B | Byte-identical to A, SHA-256 `149b35c2…7ce0` |
+| Same machine, twice | This change (commit `2efc6c9`), built twice in A, the second time after `./gradlew clean` | Byte-identical, SHA-256 `9f2a2f2d…9177` |
+| Second environment | This change (commit `2efc6c9`), fresh clone built in B | Byte-identical to A, SHA-256 `9f2a2f2d…9177` |
 
 The hashes of this change hold only for the exact tree that was tested; any later edit gives a
 new hash, so repeat the check before tagging a release.

@@ -204,14 +204,35 @@ marker, so they are expected to work with a free key; this was not tried with a 
 - The run continues when the report is closed. When it finishes, a saved scan is updated and a
   notification is shown (mirrored to a paired Wear OS watch like other result notifications).
   There is no reanalysis control on the watch itself.
+- The run lives in memory. If Android ends the app while it waits, VirusTotal still finishes the
+  analysis; reopening a saved report then loads the current result, because opening a saved
+  report always refreshes it when a key is set.
 
-Tests: 14 unit tests with a mocked backend (no network, no key, no quota) cover the state
+Tests: 16 unit tests with a mocked backend (no network, no key, no quota; 2 of them are the bounded stress tests below) cover the state
 sequence, errors, budget, lock and duplicate requests. 10 UI tests render the real results
 screen with mocked states on emulators. TV: 10 of 10 in English, Turkish and German. Tablet: the
 9 state tests pass in all three languages; the remote-control test is skipped there (TV only).
 Phone: the 9 state tests pass in all three languages (run before the remote-control test was
 added). **Not tested:**
 a live reanalysis against VirusTotal (no API key was used).
+
+## Robustness checks
+
+Bounded checks, all on emulators with networking switched off (airplane mode; a ping confirmed
+"Network is unreachable"), so random input could not send anything to VirusTotal:
+
+| Check | Workload | Result |
+|---|---|---|
+| Random input, phone | Android `monkey`, 3 seeds × 5,000 events, 40 ms apart, app only | No crash or ANR in Veto; one process throughout; about 70 MB PSS afterwards |
+| Language switching, phone | 12 per-app language changes (tr, de, en) with the app in front | No crash; same process |
+| Large text, phone | Font scale 1.3, German onboarding | Text wraps, nothing clipped |
+| Rotation, tablet | 20 rotations on the app list (German), then 3,000 random events including rotations | No crash or ANR; same process |
+| Remote only, TV | 3,000 random D-pad and key events, no touch (Turkish) | No crash or ANR; about 103 MB PSS afterwards |
+| Reanalysis flow (unit test) | 500 runs against a backend that fails at random (network errors, timeouts, 429, 4xx/5xx, malformed and empty bodies); 20 rounds of 50 concurrent starts | Every run ended in exactly one final state, stayed within 10 requests, released the lock and left no budget reservation behind |
+
+These checks look for crashes and broken state; they do not measure battery use and do not
+replace testing on physical devices. During the phone runs the debug build logged no HTTP
+request and no `x-apikey` header.
 
 ## Languages
 
