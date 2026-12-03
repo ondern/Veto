@@ -172,9 +172,13 @@ Review of the source (not a test on a GrapheneOS device):
   including after redirects. No analytics, advertising or crash reporting SDKs.
 - **Logging:** HTTP logging exists only in debug builds, and the `x-apikey` header is redacted
   there too. Release builds log no requests.
-- **Shared links:** Another app can share a web address with Veto ("share text"). Veto then
-  opens and checks that address with VirusTotal, counting against the daily request budget like
-  any other check. This is existing behaviour and was left unchanged.
+- **Shared links:** Another app can share a web address with Veto ("share text"). Veto shows the
+  address and asks before sending it to VirusTotal; Cancel, Back or tapping outside sends
+  nothing. The question is asked once per share: it does not come back after a rotation, and a
+  restart from the recent-apps list does not repeat it.
+- **Clipboard:** Veto does not read the clipboard on its own. On the link screen, "Paste URL"
+  reads it once when tapped and puts the text into the field; nothing is sent until "Analyze
+  link" is tapped.
 - **Storage:** The API key is encrypted with an AES-256-GCM key in the Android Keystore and
   excluded from backups and device-to-device transfer.
 

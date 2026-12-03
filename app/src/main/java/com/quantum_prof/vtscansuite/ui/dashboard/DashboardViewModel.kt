@@ -23,6 +23,8 @@ import com.quantum_prof.vtscansuite.scan.ScanManager
 import com.quantum_prof.vtscansuite.scan.ScanState
 import com.quantum_prof.vtscansuite.scan.UploadCandidate
 import com.quantum_prof.vtscansuite.scan.UploadConsent
+import android.util.Patterns
+import com.quantum_prof.vtscansuite.scan.SharedUrlConsent
 import com.quantum_prof.vtscansuite.scan.UploadEligibilityRules
 import com.quantum_prof.vtscansuite.scan.UploadQueueManager
 import com.quantum_prof.vtscansuite.scan.UploadQueueState
@@ -132,8 +134,9 @@ class DashboardViewModel @Inject constructor(
     val showSystemApps: StateFlow<Boolean> = prefsRepository.showSystemAppsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
-    private val _clipboardUrl = MutableStateFlow<String?>(null)
-    val clipboardUrl: StateFlow<String?> = _clipboardUrl.asStateFlow()
+    /** Mit Veto geteilte Adresse, die erst nach Bestätigung geprüft wird. */
+    private val sharedUrlConsent = SharedUrlConsent { Patterns.WEB_URL.matcher(it).matches() }
+    val pendingSharedUrl: StateFlow<String?> = sharedUrlConsent.pending
 
     val apiKey: StateFlow<String> = prefsRepository.apiKeyFlow
         .map { it ?: "" }
@@ -187,9 +190,16 @@ class DashboardViewModel @Inject constructor(
     /** Welche App gerade einzeln geprüft wird (für die Übernahme ins Ergebnis). */
     private var pendingSingleCheck: InstalledApp? = null
 
-    fun updateClipboardUrl(url: String?) {
-        _clipboardUrl.value = url
+    /** Eine andere App hat Text geteilt. Es wird nichts gesendet, nur zur Bestätigung angeboten. */
+    fun offerSharedUrl(sharedText: String?) = sharedUrlConsent.offer(sharedText)
+
+    /** Der Nutzer hat die Prüfung der geteilten Adresse bestätigt. */
+    fun confirmSharedUrl() {
+        sharedUrlConsent.confirm()?.let { scanUrl(it) }
     }
+
+    /** Abgebrochen oder geschlossen: keine Anfrage an VirusTotal. */
+    fun cancelSharedUrl() = sharedUrlConsent.cancel()
 
     fun saveApiKey(key: String) {
         viewModelScope.launch(Dispatchers.IO) {

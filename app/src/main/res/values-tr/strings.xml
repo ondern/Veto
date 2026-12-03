@@ -18,8 +18,6 @@
     <string name="common_clear">Temizle</string>
     <string name="intro_get_started">Başlayın</string>
     <string name="intro_skip">Şimdilik atla</string>
-    <string name="clip_found">Panoda bir URL bulundu</string>
-    <string name="common_scan">Tara</string>
     <string name="comp_what_is_this">Bu nedir?</string>
     <string name="comp_collapse">Daralt</string>
     <string name="comp_expand">Genişlet</string>
@@ -168,7 +166,7 @@
     <string name="url_heading">Şüpheli web adreslerini tarayın</string>
     <string name="url_body">Herhangi bir web adresi girin. VirusTotal adresi 90\'dan fazla URL/alan adı engel listesi ve güvenlik motoruyla kontrol eder, ardından eksiksiz bir sonuç verir.</string>
     <string name="url_label">Bir URL girin (ör. google.com)</string>
-    <string name="url_paste">Panodan yapıştır</string>
+    <string name="url_paste">URL yapıştır</string>
     <string name="url_analyze">Bağlantıyı analiz et</string>
     <string name="file_selected_fallback">Seçilen dosya</string>
     <string name="file_heading">Yerel bir dosyayı kontrol edin</string>
@@ -519,4 +517,9 @@
     <string name="reanalysis_err_server">VirusTotal bir hatayla yanıt verdi (kod %1$d). Daha sonra yeniden deneyin.</string>
     <string name="reanalysis_notif_title">Yeni analiz hazır</string>
     <string name="reanalysis_notif_text">%1$s: %2$s. Raporu görmek için Veto\'yu açın.</string>
+    <string name="url_paste_empty">Panoda yapıştırılacak metin yok.</string>
+    <string name="share_confirm_title">Bu bağlantı VirusTotal ile kontrol edilsin mi?</string>
+    <string name="share_confirm_body">Başka bir uygulama bu adresi Veto ile paylaştı. Devam ederseniz Veto adresi kontrol için VirusTotal\'a gönderir. VirusTotal gönderilen URL\'leri saklar ve kendi koşulları çerçevesinde topluluğu ve güvenlik ortaklarıyla paylaşabilir. İptal ederseniz hiçbir şey gönderilmez.</string>
+    <string name="share_confirm_no_key">Önce VirusTotal API anahtarınızı Ayarlar\'a ekleyin.</string>
+    <string name="share_confirm_check">VirusTotal ile kontrol et</string>
 </resources>

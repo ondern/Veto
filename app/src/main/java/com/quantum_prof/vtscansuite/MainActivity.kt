@@ -2,13 +2,11 @@
 package com.quantum_prof.vtscansuite
 
 import android.Manifest
-import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
-import android.util.Patterns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -37,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import com.quantum_prof.vtscansuite.ui.adaptive.AdaptiveContentFrame
 import com.quantum_prof.vtscansuite.ui.dashboard.DashboardScreen
+import com.quantum_prof.vtscansuite.ui.dashboard.components.SharedUrlConfirmDialog
 import com.quantum_prof.vtscansuite.ui.dashboard.DashboardSubScreen
 import com.quantum_prof.vtscansuite.ui.dashboard.DashboardState
 import com.quantum_prof.vtscansuite.ui.dashboard.DashboardViewModel
@@ -83,7 +82,8 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        handleIntent(intent)
+        // Nur beim ersten Start; nach einer Drehung oder Wiederherstellung wurde schon entschieden.
+        if (savedInstanceState == null) handleIntent(intent)
         // Nur beim ersten Start: nach einer Drehung steht dieselbe Absicht noch im Intent,
         // und die Liste soll nicht jedes Mal erneut aufspringen.
         if (savedInstanceState == null) handleOpenAppList(intent)
@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     val uiState by viewModel.uiState.collectAsState()
                     val appList by viewModel.appList.collectAsState()
-                    val clipboardUrl by viewModel.clipboardUrl.collectAsState()
+                    val pendingSharedUrl by viewModel.pendingSharedUrl.collectAsState()
                     val apiKey by viewModel.apiKey.collectAsState()
                     val savedScans by viewModel.savedScans.collectAsState()
                     val showHelp by viewModel.showHelp.collectAsState()
@@ -148,6 +148,16 @@ class MainActivity : ComponentActivity() {
                         else -> TopScreen.Dashboard
                     }
 
+                    // Geteilte Adresse: erst nach ausdrücklicher Bestätigung prüfen.
+                    pendingSharedUrl?.let { url ->
+                        SharedUrlConfirmDialog(
+                            url = url,
+                            apiKeySaved = apiKey.isNotEmpty(),
+                            onConfirm = { viewModel.confirmSharedUrl() },
+                            onDismiss = { viewModel.cancelSharedUrl() }
+                        )
+                    }
+
                     AnimatedContent(
                         targetState = topScreen,
                         contentKey = { it.order }, // Übergang nur bei echtem Screen-Wechsel
@@ -186,7 +196,6 @@ class MainActivity : ComponentActivity() {
                             TopScreen.Dashboard -> DashboardScreen(
                                 state = uiState,
                                 appList = appList,
-                                clipboardUrl = clipboardUrl,
                                 apiKeySaved = apiKey.isNotEmpty(),
                                 savedScans = savedScans,
                                 onAppSelected = { app -> viewModel.scanApp(app) },
@@ -240,16 +249,6 @@ class MainActivity : ComponentActivity() {
         ScanNotifications.cancelResult(this)
     }
 
-    /**
-     * Die Zwischenablage erst lesen, wenn das Fenster den Fokus hat. In onResume ist er
-     * noch nicht da, und Android verweigert den Zugriff dann wortlos ("application is not
-     * in focus") – der Vorschlag aus der Zwischenablage blieb deshalb manchmal aus.
-     */
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) checkClipboardForUrl()
-    }
-
     private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
@@ -274,12 +273,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Geteilter Text wird nie direkt geprüft: die Adresse wird nur zur Bestätigung angeboten
+     * (Dialog in setContent). Aus dem Verlauf neu gestartet heißt: schon entschieden.
+     */
     private fun handleIntent(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
-            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
-            if (!sharedText.isNullOrBlank() && Patterns.WEB_URL.matcher(sharedText).matches()) {
-                viewModel.scanUrl(sharedText)
-            }
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            viewModel.offerSharedUrl(intent.getStringExtra(Intent.EXTRA_TEXT))
         }
     }
 
@@ -288,20 +289,6 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN_APP_LIST = "com.quantum_prof.vtscansuite.OPEN_APP_LIST"
     }
 
-    private fun checkClipboardForUrl() {
-        val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-        if (clipboard.hasPrimaryClip()) {
-            val clipData = clipboard.primaryClip
-            if (clipData != null && clipData.itemCount > 0) {
-                val text = clipData.getItemAt(0).text?.toString() ?: ""
-                if (Patterns.WEB_URL.matcher(text).matches()) {
-                    viewModel.updateClipboardUrl(text)
-                    return
-                }
-            }
-        }
-        viewModel.updateClipboardUrl(null)
-    }
 }
 
 /** Top-Level-Ziele für den animierten Bildschirmwechsel. `order` dient als Übergangs-Key. */

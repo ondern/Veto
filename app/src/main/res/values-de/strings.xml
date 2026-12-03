@@ -18,8 +18,6 @@
     <string name="common_clear">Löschen</string>
     <string name="intro_get_started">Los geht\'s</string>
     <string name="intro_skip">Vorerst überspringen</string>
-    <string name="clip_found">URL in der Zwischenablage gefunden</string>
-    <string name="common_scan">Scannen</string>
     <string name="comp_what_is_this">Was ist das?</string>
     <string name="comp_collapse">Einklappen</string>
     <string name="comp_expand">Ausklappen</string>
@@ -168,7 +166,7 @@
     <string name="url_heading">Verdächtige Webadressen scannen</string>
     <string name="url_body">Gib eine beliebige Webadresse ein. VirusTotal prüft sie gegen über 90 URL- und Domain-Sperrlisten und Sicherheits-Engines und liefert eine vollständige Bewertung.</string>
     <string name="url_label">URL eingeben (z. B. google.com)</string>
-    <string name="url_paste">Aus Zwischenablage einfügen</string>
+    <string name="url_paste">URL einfügen</string>
     <string name="url_analyze">Link analysieren</string>
     <string name="file_selected_fallback">Ausgewählte Datei</string>
     <string name="file_heading">Lokale Datei prüfen</string>
@@ -519,4 +517,9 @@
     <string name="reanalysis_err_server">VirusTotal hat mit einem Fehler geantwortet (Code %1$d). Versuche es später erneut.</string>
     <string name="reanalysis_notif_title">Neue Analyse bereit</string>
     <string name="reanalysis_notif_text">%1$s: %2$s. Öffne Veto, um den Bericht zu sehen.</string>
+    <string name="url_paste_empty">In der Zwischenablage ist kein Text zum Einfügen.</string>
+    <string name="share_confirm_title">Diesen Link mit VirusTotal prüfen?</string>
+    <string name="share_confirm_body">Eine andere App hat diese Adresse mit Veto geteilt. Wenn du fortfährst, sendet Veto sie zur Prüfung an VirusTotal. VirusTotal speichert eingereichte URLs und kann sie nach seinen eigenen Bedingungen mit seiner Community und seinen Sicherheitspartnern teilen. Wenn du abbrichst, wird nichts gesendet.</string>
+    <string name="share_confirm_no_key">Füge zuerst deinen VirusTotal-API-Schlüssel in den Einstellungen hinzu.</string>
+    <string name="share_confirm_check">Mit VirusTotal prüfen</string>
 </resources>

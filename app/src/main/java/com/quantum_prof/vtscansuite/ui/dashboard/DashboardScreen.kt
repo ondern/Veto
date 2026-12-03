@@ -93,6 +93,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Clear
@@ -172,7 +173,6 @@ import com.quantum_prof.vtscansuite.domain.usecase.InstalledApp
 import com.quantum_prof.vtscansuite.ui.components.ExpressiveProgressBar
 import com.quantum_prof.vtscansuite.ui.components.GradientButton
 import com.quantum_prof.vtscansuite.ui.components.StaggeredReveal
-import com.quantum_prof.vtscansuite.ui.dashboard.components.ClipboardBanner
 import com.quantum_prof.vtscansuite.ui.theme.CookieShape
 import com.quantum_prof.vtscansuite.ui.theme.auroraBrush
 import com.quantum_prof.vtscansuite.ui.theme.expressive
@@ -238,7 +238,6 @@ fun rememberDashboardViewState(): DashboardViewState {
 fun DashboardScreen(
     state: DashboardState,
     appList: AppListState,
-    clipboardUrl: String?,
     apiKeySaved: Boolean,
     savedScans: List<SavedScan>,
     onAppSelected: (InstalledApp) -> Unit,
@@ -435,12 +434,8 @@ fun DashboardScreen(
                     DashboardSubScreen.Home -> HomeScreen(
                         columns = adaptive.homeColumns,
                         apiKeySaved = apiKeySaved,
-                        clipboardUrl = clipboardUrl,
                         savedCount = savedScans.size,
                         requestsUsedToday = requestsUsedToday,
-                        onScanClipboard = { url ->
-                            onManualScan(url)
-                        },
                         onNavigateTo = { screen ->
                             HomeCards.indexOf(screen).takeIf { it != HomeCards.NONE }?.let {
                                 viewState.lastHomeCardState.value = it
@@ -455,7 +450,6 @@ fun DashboardScreen(
                     )
                     DashboardSubScreen.UrlScan -> UrlScanScreen(
                         apiKeySaved = apiKeySaved,
-                        clipboardUrl = clipboardUrl,
                         onScan = { onManualScan(it) }
                     )
                     DashboardSubScreen.CustomFileScan -> CustomFileScanScreen(
@@ -824,14 +818,12 @@ fun HomeScreen(
     /** Spalten der Menükarten: eine auf dem Telefon, zwei auf breiten Fenstern. */
     columns: Int = 1,
     apiKeySaved: Boolean,
-    clipboardUrl: String?,
     savedCount: Int,
     /** Heute verbrauchte VirusTotal-Anfragen, lokal mitgezählt. */
     requestsUsedToday: Int = 0,
     /** Karte, die beim Erscheinen den Fokus bekommt ([HomeCards]), sonst [HomeCards.NONE]. */
     focusCard: Int = HomeCards.NONE,
     onFocusCardDone: () -> Unit = {},
-    onScanClipboard: (String) -> Unit,
     onNavigateTo: (DashboardSubScreen) -> Unit
 ) {
     val view = LocalView.current
@@ -937,16 +929,6 @@ fun HomeScreen(
                 }
             }
         }
-
-        // Clipboard Banner (Schnittstelle zu URL)
-        ClipboardBanner(
-            visible = !clipboardUrl.isNullOrBlank() && apiKeySaved,
-            url = clipboardUrl ?: "",
-            onScanClick = {
-                triggerHaptic(view, HapticType.CLICK)
-                onScanClipboard(clipboardUrl ?: "")
-            }
-        )
 
         Text(
             stringResource(R.string.home_scan_methods),
@@ -1103,7 +1085,6 @@ fun HomeMenuCard(
 @Composable
 fun UrlScanScreen(
     apiKeySaved: Boolean,
-    clipboardUrl: String?,
     onScan: (String) -> Unit
 ) {
     val view = LocalView.current
@@ -1146,49 +1127,29 @@ fun UrlScanScreen(
             }
         )
 
-        // Clipboard Helper Card
-        if (!clipboardUrl.isNullOrBlank()) {
-            val clipInteraction = remember { MutableInteractionSource() }
-            val clipScale = pressScale(clipInteraction)
-            Card(
-                onClick = {
-                    triggerHaptic(view, HapticType.CLICK)
-                    urlText = clipboardUrl
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .scaleOnPress(clipScale),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                interactionSource = clipInteraction
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        Icons.Default.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.url_paste),
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                        Text(
-                            clipboardUrl,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
+        // Einfügen nur auf ausdrücklichen Tipp: Veto liest die Zwischenablage nie von selbst.
+        // Die Adresse landet im Feld und wird erst mit "Link analysieren" gesendet.
+        val context = LocalContext.current
+        var pasteFailed by remember { mutableStateOf(false) }
+        OutlinedButton(
+            onClick = {
+                triggerHaptic(view, HapticType.CLICK)
+                val pasted = readClipboardText(context)
+                pasteFailed = pasted.isNullOrBlank()
+                if (!pasteFailed) urlText = pasted!!.trim()
+            },
+            modifier = Modifier.fillMaxWidth().focusRing()
+        ) {
+            Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.url_paste), modifier = Modifier.padding(start = 8.dp))
         }
-
+        if (pasteFailed) {
+            Text(
+                stringResource(R.string.url_paste_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         Spacer(modifier = Modifier.weight(1f))
 
         GradientButton(
@@ -2803,4 +2764,15 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+/**
+ * Liest den Text der Zwischenablage. Nur aus einem Klick-Handler aufrufen: Android 12+ zeigt dabei
+ * einen Hinweis, und Veto liest die Zwischenablage sonst nie.
+ */
+internal fun readClipboardText(context: Context): String? {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+    val clip = clipboard?.primaryClip ?: return null
+    if (clip.itemCount == 0) return null
+    return clip.getItemAt(0).coerceToText(context)?.toString()
 }

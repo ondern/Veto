@@ -20,8 +20,6 @@
     <string name="common_clear">Clear</string>
     <string name="intro_get_started">Get started</string>
     <string name="intro_skip">Skip for now</string>
-    <string name="clip_found">URL found in clipboard</string>
-    <string name="common_scan">Scan</string>
     <string name="comp_what_is_this">What is this?</string>
     <string name="comp_collapse">Collapse</string>
     <string name="comp_expand">Expand</string>
@@ -170,7 +168,7 @@
     <string name="url_heading">Scan suspicious web addresses</string>
     <string name="url_body">Enter any web address. VirusTotal checks it against 90+ URL/domain blocklists and security engines, then returns a full verdict.</string>
     <string name="url_label">Enter a URL (e.g. google.com)</string>
-    <string name="url_paste">Paste from clipboard</string>
+    <string name="url_paste">Paste URL</string>
     <string name="url_analyze">Analyze link</string>
     <string name="file_selected_fallback">Selected file</string>
     <string name="file_heading">Check a local file</string>
@@ -521,4 +519,9 @@
     <string name="reanalysis_err_server">VirusTotal answered with an error (code %1$d). Try again later.</string>
     <string name="reanalysis_notif_title">New analysis ready</string>
     <string name="reanalysis_notif_text">%1$s: %2$s. Open Veto to view the report.</string>
+    <string name="url_paste_empty">The clipboard has no text to paste.</string>
+    <string name="share_confirm_title">Check this link with VirusTotal?</string>
+    <string name="share_confirm_body">Another app shared this address with Veto. If you continue, Veto sends it to VirusTotal to be checked. VirusTotal stores submitted URLs and may share them with its community and security partners under its own terms. Nothing is sent if you cancel.</string>
+    <string name="share_confirm_no_key">Add your VirusTotal API key in Settings first.</string>
+    <string name="share_confirm_check">Check with VirusTotal</string>
 </resources>
