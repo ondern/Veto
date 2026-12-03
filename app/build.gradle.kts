@@ -96,8 +96,8 @@ dependencies {
     androidTestImplementation(composeBom)
     // Compose-UI-Tests auf dem Emulator (Version aus der Compose-BOM). Nur für Tests und
     // Debug-Builds; die Release-APK enthält davon nichts.
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     // Core Compose libraries
     implementation("androidx.compose.ui:ui")
@@ -115,7 +115,7 @@ dependencies {
     // ... other dependencies
     implementation("com.squareup.retrofit2:converter-kotlinx-serialization:2.11.0") // Hauptversion muss zu Retrofit passen
 
-    implementation("androidx.datastore:datastore-preferences:1.2.1")
+    implementation(libs.androidx.datastore.preferences)
     // Falls du zusätzlich Proto DataStore nutzt:
-    implementation("androidx.datastore:datastore:1.2.1")
+    implementation(libs.androidx.datastore)
 }
