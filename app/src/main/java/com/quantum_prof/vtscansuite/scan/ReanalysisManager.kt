@@ -313,6 +313,8 @@ class ReanalysisManager @Inject constructor(
             .setContentTitle(context.getString(R.string.reanalysis_notif_title))
             .setContentText(context.getString(R.string.reanalysis_notif_text, label.ifBlank { report.data.id.take(12) }, verdict))
             .setStyle(NotificationCompat.BigTextStyle())
+            // Wie die übrigen Ergebnisse: auf dem gesperrten Bildschirm ohne Namen und Ergebnis.
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
